@@ -7,10 +7,11 @@ import { toast } from "sonner";
 
 import CriticalActionConfirmationDialog from "@/components/Common/CriticalActionConfirmationDialog";
 
+import { navigate } from "@/lib/router/navigate";
+import { getRouter } from "@/lib/router/routerRef";
 import { UserReadMinimal } from "@/types/user/user";
 import userApi from "@/types/user/userApi";
 import mutate from "@/Utils/request/mutate";
-import { goBack } from "@/Utils/utils";
 
 interface ConfirmDialogProps {
   user: UserReadMinimal;
@@ -25,6 +26,19 @@ const UserDeleteDialog = (props: ConfirmDialogProps) => {
 
   const [open, setOpen] = useState(false);
 
+  const goBackMultiple = (fallback?: string, steps = 2) => {
+    const router = getRouter();
+
+    if (router.history.canGoBack()) {
+      for (let i = 0; i < steps; i++) {
+        router.history.back();
+      }
+      return;
+    }
+
+    navigate({ href: fallback ?? "/", replace: true });
+  };
+
   const { mutate: deleteUser, isPending } = useMutation({
     mutationFn: mutate(userApi.delete, {
       pathParams: { username: props.user.username || "" },
@@ -32,7 +46,7 @@ const UserDeleteDialog = (props: ConfirmDialogProps) => {
     onSuccess: () => {
       toast.success(t("user_deleted_successfully"));
       setOpen(false);
-      goBack("/");
+      goBackMultiple("/");
     },
     onError: () => {
       setOpen(false);
